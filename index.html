@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Asistent Báze - Prezentace SPŠE a VOŠ Pardubice</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* SPŠE a VOŠ Branding & Teams Colors */
+            --brand-dark-blue: #00204a; /* Odvozeno z typické tmavě modré */
+            --brand-gray: rgb(191, 191, 191); /* Dle logomanuálu 25% černá */
+            --teams-purple: #5b5fc7;
+            --teams-bg: #f5f5f5;
+            --chat-bg-user: #e8ebfa;
+            --chat-bg-bot: #ffffff;
+            --text-main: #242424;
+            --text-muted: #616161;
+        }
+
+        body {
+            font-family: 'IBM Plex Sans', sans-serif;
+            background-color: #2c2c2c;
+            color: white;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .controls {
+            background: #1e1e1e;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            width: 100%;
+            max-width: 1200px;
+            display: flex;
+            gap: 20px;
+            justify-content: space-between;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            flex-wrap: wrap;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .control-group h3 {
+            margin: 0;
+            font-size: 14px;
+            color: var(--brand-gray);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        button {
+            background: #333;
+            color: white;
+            border: 1px solid #555;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-family: 'IBM Plex Sans', sans-serif;
+            transition: all 0.2s;
+        }
+
+        button.active {
+            background: var(--teams-purple);
+            border-color: var(--teams-purple);
+            font-weight: 600;
+        }
+
+        button:hover:not(.active) {
+            background: #444;
+        }
+
+        /* Device Container */
+        .preview-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            max-width: 1200px;
+            perspective: 1000px;
+        }
+
+        .device {
+            background: var(--teams-bg);
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+            transition: all 0.5s cubic-bezier(0.25, 0.8, 0.25, 1);
+            position: relative;
+            display: flex;
+        }
+
+        /* Mobile View */
+        .device.mobile {
+            width: 375px;
+            height: 812px;
+            border: 12px solid #111;
+            border-radius: 40px;
+            flex-direction: column;
+        }
+
+        /* Desktop View */
+        .device.desktop {
+            width: 100%;
+            height: 700px; /* Simulated desktop height */
+            border: 2px solid #444;
+            border-radius: 8px;
+            flex-direction: row;
+        }
+
+        /* Teams UI Elements */
+        .teams-sidebar {
+            background: #ebebeb;
+            width: 280px;
+            border-right: 1px solid #ddd;
+            display: none;
+            flex-direction: column;
+        }
+
+        .device.desktop .teams-sidebar {
+            display: flex;
+        }
+
+        .teams-rail {
+            width: 60px;
+            background: #e0e0e0;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            padding-top: 15px;
+            gap: 20px;
+        }
+
+        .device.desktop .teams-rail {
+            display: flex;
+        }
+
+        .rail-icon {
+            width: 24px;
+            height: 24px;
+            background: #aaa;
+            border-radius: 4px;
+        }
+
+        .teams-header {
+            background: white;
+            padding: 15px 20px;
+            border-bottom: 1px solid #ddd;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            color: var(--text-main);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            z-index: 10;
+        }
+
+        .mobile .teams-header {
+            padding-top: 40px; /* Notch simulation */
+            background: var(--teams-purple);
+            color: white;
+        }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--brand-dark-blue);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            color: white;
+            position: relative;
+        }
+
+        .avatar.baze::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            width: 12px;
+            height: 12px;
+            background: #46c25b; /* Online status */
+            border: 2px solid white;
+            border-radius: 50%;
+        }
+
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: var(--teams-bg);
+            height: 100%;
+        }
+
+        .messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .message {
+            display: flex;
+            gap: 12px;
+            max-width: 85%;
+        }
+
+        .message.bot {
+            align-self: flex-start;
+        }
+
+        .message.user {
+            align-self: flex-end;
+            flex-direction: row-reverse;
+        }
+
+        .msg-content {
+            background: var(--chat-bg-bot);
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+            color: var(--text-main);
+            font-size: 14px;
+            line-height: 1.5;
+            border: 1px solid #eee;
+        }
+
+        .message.user .msg-content {
+            background: var(--chat-bg-user);
+            border: none;
+        }
+
+        .msg-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-size: 12px;
+            color: var(--text-muted);
+            align-items: center;
+            gap: 10px;
+        }
+
+        .msg-header strong {
+            color: var(--text-main);
+            font-size: 14px;
+        }
+
+        .interactive-card {
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            margin-top: 12px;
+            overflow: hidden;
+            background: #fafafa;
+        }
+
+        .card-header {
+            background: var(--brand-dark-blue);
+            color: white;
+            padding: 8px 12px;
+            font-size: 13px;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .card-body {
+            padding: 12px;
+        }
+
+        .card-btn {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 6px 12px;
+            background: white;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            text-decoration: none;
+            color: var(--text-main);
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .card-btn.primary {
+            background: var(--teams-purple);
+            color: white;
+            border: none;
+        }
+
+        .compose-area {
+            padding: 15px 20px;
+            background: white;
+            border-top: 1px solid #ddd;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .compose-box {
+            flex: 1;
+            background: #f0f0f0;
+            border-radius: 20px;
+            padding: 10px 15px;
+            color: #666;
+            font-size: 14px;
+        }
+
+        .mobile-nav {
+            display: none;
+            background: white;
+            border-top: 1px solid #ddd;
+            padding: 10px 0 20px 0;
+            justify-content: space-around;
+        }
+
+        .mobile .mobile-nav {
+            display: flex;
+        }
+
+        .nav-item {
+            width: 24px;
+            height: 24px;
+            background: #aaa;
+            border-radius: 4px;
+        }
+
+        /* Abstract Circuit Pattern for Cards */
+        .circuit-bg {
+            background-image: radial-gradient(var(--brand-gray) 1px, transparent 1px);
+            background-size: 10px 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="controls">
+        <div class="control-group">
+            <h3>Zařízení</h3>
+            <div>
+                <button id="btn-mobile" class="active" onclick="setView('mobile')">Mobilní zobrazení (Teams)</button>
+                <button id="btn-desktop" onclick="setView('desktop')">Počítač (1920x1080 Teams)</button>
+            </div>
+        </div>
+        <div class="control-group">
+            <h3>Scénář uživatele</h3>
+            <div>
+                <button id="btn-talented" class="active" onclick="setScenario('talented')">Žák: Talentovaný</button>
+                <button id="btn-average" onclick="setScenario('average')">Žák: Průměrný</button>
+                <button id="btn-struggling" onclick="setScenario('struggling')">Žák: Nezvládající tempo</button>
+                <button id="btn-teacher" onclick="setScenario('teacher')" style="background-color: #00204a;">Třídní učitel (2.G)</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="preview-container">
+        <div id="device-frame" class="device mobile">
+            
+            <div class="teams-rail">
+                <div class="rail-icon"></div>
+                <div class="rail-icon" style="background: var(--teams-purple);"></div>
+                <div class="rail-icon"></div>
+            </div>
+
+            <div class="teams-sidebar">
+                <div style="padding: 20px; font-weight: 600; font-size: 18px; border-bottom: 1px solid #ddd;">Chat</div>
+                <div style="padding: 15px; background: white; border-left: 3px solid var(--teams-purple); display: flex; gap: 10px; align-items: center;">
+                    <div class="avatar baze">B</div>
+                    <div>
+                        <div style="font-weight: 600; color: #242424;">AI Asistent Báze</div>
+                        <div style="font-size: 12px; color: #666;">Týdenní shrnutí je zde...</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chat-area">
+                <div class="teams-header">
+                    <div class="avatar baze" style="background: var(--brand-dark-blue);">B</div>
+                    <div>
+                        <div style="font-weight: 600; font-size: 16px;">AI Asistent Báze</div>
+                        <div style="font-size: 12px; opacity: 0.8;">SPŠE a VOŠ Pardubice</div>
+                    </div>
+                </div>
+
+                <div class="messages" id="chat-messages">
+                    </div>
+
+                <div class="compose-area">
+                    <div style="width: 24px; height: 24px; background: #ccc; border-radius: 50%;"></div>
+                    <div class="compose-box">Napište zprávu Bázi...</div>
+                    <div style="width: 24px; height: 24px; background: var(--teams-purple); border-radius: 4px;"></div>
+                </div>
+
+                <div class="mobile-nav">
+                    <div class="nav-item"></div>
+                    <div class="nav-item" style="background: var(--teams-purple);"></div>
+                    <div class="nav-item"></div>
+                    <div class="nav-item"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Databáze scénářů
+        const scenarios = {
+            talented: {
+                user: "Štěpán Křivánek (2.G)",
+                messages: [
+                    {
+                        type: "bot",
+                        time: "Pátek 14:30",
+                        text: "Ahoj Štěpáne! 🚀 Týden se chýlí ke konci a já pro tebe mám rychlé shrnutí tvé práce. V **Počítačové grafice** jsi opět exceloval – tvůj projekt vektorového logomanuálu v Illustratoru dostal známku 1 (váha 9). V **Číslicové technice (CT)** jsi zvládl test na 100 %. Získáváš digitální odznak *Master of Vectors*!",
+                        card: {
+                            title: "Doporučení pro rozvoj",
+                            color: "#46c25b",
+                            content: "Protože ti jde grafika a Adobe programy tak dobře od ruky, doporučuji ti zvážit účast v nadcházející Národní soutěži v grafickém designu. Termín odevzdání je za 3 týdny.",
+                            buttons: [{ text: "Zobrazit propozice soutěže", primary: true }]
+                        }
+                    },
+                    {
+                        type: "bot",
+                        time: "Pátek 14:31",
+                        text: "Ještě malá připomínka: V úterý tě čeká kontrolní práce z Matematiky (váha 9). \n\n📖 Mimo jiné jsem zaznamenala tvůj zájem o budoucí modelování civilizací – ve školní knihovně je nově dostupný titul **'Pád civilizací' (Paul Cooper)**. V aplikaci Bakaláři jsem ti jej předběžně rezervovala k nahlédnutí.",
+                        card: null
+                    }
+                ]
+            },
+            average: {
+                user: "Jiří Schejbal (2.G)",
+                messages: [
+                    {
+                        type: "bot",
+                        time: "Pátek 14:30",
+                        text: "Ahoj Jiří! 👋 Je tu pátek a s ním tvé týdenní shrnutí. Odvedl jsi solidní kus práce. Z ústního zkoušení z **Matematiky** máš známku 3 (váha 4). V **Počítačové grafice** se ti podařilo odevzdat návrhy v InDesignu včas. Průměr si držíš stabilní.",
+                        card: {
+                            title: "Blížící se termíny",
+                            color: "#eab308",
+                            content: "Nezapomeň, že do příští středy musíš odevzdat praktický projekt do **Operačních systémů** (konfigurace OS na virtuálním PC). Zatím nemám v systému evidováno odevzdání.",
+                            buttons: [{ text: "Otevřít zadání projektu", primary: true }]
+                        }
+                    },
+                    {
+                        type: "bot",
+                        time: "Pátek 14:31",
+                        text: "Pokud bys cítil, že v Operačních systémech potřebuješ poradit s nastavením přístupu k datům, doporučuji ti zastavit se ve středu ráno na konzultaci. Přeji klidný víkend!"
+                    }
+                ]
+            },
+            struggling: {
+                user: "Jakub Ferbas (2.G)",
+                messages: [
+                    {
+                        type: "bot",
+                        time: "Pátek 14:30",
+                        text: "Ahoj Jakube. Chtěla bych s tebou v klidu projít tento týden. Vím, že to teď bylo trochu náročnější. V **Matematice** se ti nepovedla úterní kontrolní práce (známka 5, váha 9) a v **Číslicové technice (CT)** nemáš odevzdaný projekt.",
+                        card: {
+                            title: "Podpora a řešení",
+                            color: "#e11d48",
+                            content: "Nejsi na to sám, SPŠE je tu od toho, aby tě to naučila. Podle pravidel klasifikace máš možnost si test 1x opravit. Doporučuji si hned domluvit termín opravy.",
+                            buttons: [{ text: "Požádat učitele o opravný termín", primary: true }, { text: "Rezervovat konzultaci", primary: false }]
+                        }
+                    },
+                    {
+                        type: "bot",
+                        time: "Pátek 14:31",
+                        text: "Občas toho může být na jednoho prostě moc. Kdykoliv bys cítil, že potřebuješ pomoct srovnat si myšlenky a nastavit si lepší systém učení, naše školní psycholožka má příští týden volná okna. Chtěl bys, abych ti ukázala volné termíny? \n\nV knihovně máme také knihu **'Efektivní učení'**, která by ti mohla dát pár tipů."
+                    }
+                ]
+            },
+            teacher: {
+                user: "Mgr. Lea Bednaříková (Třídní 2.G)",
+                messages: [
+                    {
+                        type: "bot",
+                        time: "Pátek 15:00",
+                        text: "Dobrý den, paní učitelko. Připravila jsem pro vás týdenní svodku za vaši třídu **2.G**. \n\n📊 **Průměr třídy:** 2,65 (mírné zhoršení oproti minulému týdnu).\n✅ **Nejlepší prospěch:** Vojtěch Berger (1,85), Štěpán Křivánek (1,91).\n⚠️ **Zvýšená absence:** Daniel Čučvaga (tento týden 15 neomluvených hodin).",
+                        card: {
+                            title: "Upozornění: Intervence",
+                            color: "#e11d48",
+                            content: "Žák Jakub Ferbas v tomto týdnu obdržel nedostatečnou z kontrolní práce (MA) a neodevzdal projekt (CT). Algoritmus mu nabídl možnost sjednání opravného termínu a doporučil konzultaci u školní psycholožky.",
+                            buttons: [{ text: "Otevřít detail žáka (Bakaláři)", primary: true }, { text: "Napsat zprávu Jakubovi", primary: false }]
+                        }
+                    },
+                    {
+                        type: "bot",
+                        time: "Pátek 15:01",
+                        text: "Většina žáků úspěšně odevzdala práce do **Počítačové grafiky** v InDesignu a Illustratoru. Přejete si vygenerovat detailní report hodnocení do PDF formátu dle školní šablony?"
+                    }
+                ]
+            }
+        };
+
+        let currentDevice = 'mobile';
+        let currentScenario = 'talented';
+
+        function setView(device) {
+            currentDevice = device;
+            document.getElementById('device-frame').className = `device ${device}`;
+            
+            document.getElementById('btn-mobile').classList.remove('active');
+            document.getElementById('btn-desktop').classList.remove('active');
+            document.getElementById(`btn-${device}`).classList.add('active');
+            
+            renderMessages();
+        }
+
+        function setScenario(scenario) {
+            currentScenario = scenario;
+            
+            ['talented', 'average', 'struggling', 'teacher'].forEach(s => {
+                document.getElementById(`btn-${s}`).classList.remove('active');
+            });
+            document.getElementById(`btn-${scenario}`).classList.add('active');
+            
+            renderMessages();
+        }
+
+        function renderMessages() {
+            const container = document.getElementById('chat-messages');
+            container.innerHTML = '';
+            
+            const data = scenarios[currentScenario];
+
+            data.messages.forEach(msg => {
+                let cardHtml = '';
+                if (msg.card) {
+                    const buttonsHtml = msg.card.buttons.map(b => 
+                        `<a href="#" class="card-btn ${b.primary ? 'primary' : ''}">${b.text}</a>`
+                    ).join(' ');
+
+                    cardHtml = `
+                        <div class="interactive-card">
+                            <div class="card-header" style="background-color: ${msg.card.color};">
+                                ${msg.card.title}
+                            </div>
+                            <div class="card-body">
+                                <p style="margin-top:0; font-size:13px; color:#444;">${msg.card.content}</p>
+                                ${buttonsHtml}
+                            </div>
+                        </div>
+                    `;
+                }
+
+                // Format text (bold)
+                const formattedText = msg.text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\*(.*?)\*/g, '<em>$1</em>').replace(/\n/g, '<br>');
+
+                const html = `
+                    <div class="message bot">
+                        <div class="avatar baze">B</div>
+                        <div style="max-width: 100%;">
+                            <div class="msg-header">
+                                <strong>Báze</strong> <span>${msg.time}</span>
+                            </div>
+                            <div class="msg-content">
+                                ${formattedText}
+                                ${cardHtml}
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += html;
+            });
+
+            // Scroll to bottom
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // Initialize
+        renderMessages();
+    </script>
+</body>
+</html>
